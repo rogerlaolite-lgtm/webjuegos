@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arcade 5 - Minijuegos</title>
+  <style>
+    :root{
+      --bg1:#090b16;
+      --bg2:#11193a;
+      --card:rgba(255,255,255,.08);
+      --card2:rgba(255,255,255,.12);
+      --text:#f4f7ff;
+      --muted:#b8c2e0;
+      --accent:#7c5cff;
+      --accent2:#23c9ff;
+      --good:#57e389;
+      --warn:#ffd166;
+      --danger:#ff6b6b;
+      --shadow:0 20px 60px rgba(0,0,0,.35);
+      --radius:24px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(124,92,255,.30), transparent 30%),
+        radial-gradient(circle at top right, rgba(35,201,255,.20), transparent 24%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+      overflow-x:hidden;
+    }
+    .noise{position:fixed; inset:0; pointer-events:none; opacity:.08; mix-blend-mode:screen; background-image: linear-gradient(rgba(255,255,255,.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.2) 1px, transparent 1px); background-size: 36px 36px; mask-image: radial-gradient(circle at center, black 55%, transparent 100%)}
+    .wrap{max-width:1200px; margin:0 auto; padding:28px 18px 48px}
+    .hero{
+      position:relative;
+      display:grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap:20px;
+      align-items:stretch;
+      margin-top:8px;
+    }
+    .panel{
+      background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.06));
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow:var(--shadow);
+      border-radius:var(--radius);
+      backdrop-filter: blur(14px);
+    }
+    .hero-main{padding:32px; min-height:320px; overflow:hidden; position:relative}
+    .badge{
+      display:inline-flex; align-items:center; gap:10px;
+      background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.14);
+      padding:10px 14px; border-radius:999px; color:var(--muted); font-weight:600; letter-spacing:.2px;
+    }
+    .badge span{color:var(--accent2)}
+    h1{font-size:clamp(40px, 8vw, 68px); line-height:.94; margin:18px 0 14px; letter-spacing:-.04em}
+    .sub{max-width:62ch; color:var(--muted); font-size:1.05rem; line-height:1.65; margin-bottom:24px}
+    .stats{display:flex; gap:14px; flex-wrap:wrap}
+    .stat{
+      flex:1 1 170px; min-width:150px;
+      padding:16px 18px; border-radius:18px;
+      background:rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .stat b{display:block; font-size:1.4rem; margin-bottom:4px}
+    .stat small{color:var(--muted)}
+    .hero-side{padding:24px; display:flex; flex-direction:column; gap:14px}
+    .mini{
+      padding:18px; border-radius:20px;
+      background:rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .mini h3{margin:0 0 8px; font-size:1rem}
+    .mini p{margin:0; color:var(--muted); line-height:1.55}
+    .glow{
+      position:absolute; inset:auto -40px -70px auto; width:260px; height:260px; border-radius:50%;
+      background:radial-gradient(circle, rgba(124,92,255,.35), transparent 65%);
+      filter:blur(8px); pointer-events:none;
+    }
+    .section-title{display:flex; justify-content:space-between; align-items:end; gap:12px; margin:28px 0 14px}
+    .section-title h2{margin:0; font-size:1.35rem}
+    .section-title span{color:var(--muted)}
+
+    .grid{display:grid; grid-template-columns:repeat(5, 1fr); gap:16px}
+    .game-card{
+      padding:18px; min-height:190px; cursor:pointer;
+      transition:transform .2s ease, border-color .2s ease, background .2s ease;
+      position:relative; overflow:hidden;
+    }
+    .game-card:hover{transform:translateY(-4px); border-color:rgba(124,92,255,.50); background:rgba(255,255,255,.11)}
+    .game-icon{
+      width:52px; height:52px; border-radius:16px; display:grid; place-items:center;
+      background:linear-gradient(135deg, rgba(124,92,255,.95), rgba(35,201,255,.85));
+      box-shadow:0 12px 30px rgba(124,92,255,.25);
+      font-size:1.45rem; margin-bottom:14px;
+    }
+    .game-card h3{margin:0 0 8px; font-size:1.08rem}
+    .game-card p{margin:0; color:var(--muted); line-height:1.55; font-size:.95rem}
+    .chiprow{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+    .chip{font-size:.78rem; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.08); color:#eaf0ff}
+
+    .modal{
+      position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+      background:rgba(5,8,18,.72); backdrop-filter: blur(10px); padding:16px; z-index:1000;
+    }
+    .modal.show{display:flex}
+    .modal-card{
+      width:min(100%, 900px); max-height:min(92vh, 920px); overflow:auto;
+      background:linear-gradient(180deg, rgba(16,22,47,.98), rgba(10,13,25,.98));
+      border:1px solid rgba(255,255,255,.13); border-radius:28px; box-shadow:var(--shadow);
+    }
+    .modal-head{
+      display:flex; justify-content:space-between; align-items:center; gap:14px;
+      padding:18px 18px 0;
+    }
+    .modal-head h3{margin:0; font-size:1.25rem}
+    .close{
+      border:none; border-radius:14px; padding:10px 14px; cursor:pointer;
+      background:rgba(255,255,255,.08); color:var(--text); font-weight:700;
+    }
+    .modal-body{padding:18px}
+    .game-area{display:grid; gap:16px; grid-template-columns:1fr 280px}
+    .game-stage{
+      min-height:430px; border-radius:24px; background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10); position:relative; overflow:hidden; padding:18px;
+    }
+    .sidebox{
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);
+      border-radius:24px; padding:18px; display:flex; flex-direction:column; gap:12px;
+    }
+    .sidebox h4{margin:0 0 2px}
+    .sidebox p{margin:0; color:var(--muted); line-height:1.5; font-size:.95rem}
+    .buttonbar{display:flex; flex-wrap:wrap; gap:10px; margin-top:6px}
+    button.action, .pillbtn{
+      border:none; cursor:pointer; color:#fff; font-weight:800;
+      border-radius:14px; padding:12px 14px;
+      background:linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow:0 12px 28px rgba(35,201,255,.18);
+    }
+    .pillbtn.secondary, button.action.secondary{background:rgba(255,255,255,.10); box-shadow:none; border:1px solid rgba(255,255,255,.12)}
+    .pillbtn.good{background:linear-gradient(135deg, #13c56b, #69e6a2)}
+    .pillbtn.warn{background:linear-gradient(135deg, #ff9f1c, #ffd166); color:#1d1d1d}
+    .pillbtn.danger{background:linear-gradient(135deg, #ff5f6d, #ff8b7b)}
+    .hud{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px}
+    .hud .pill{
+      padding:10px 12px; border-radius:999px; background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.10); font-size:.92rem;
+    }
+    .center{display:grid; place-items:center; height:100%}
+    .big-text{font-size:clamp(2rem, 5vw, 3.8rem); font-weight:900; text-align:center; line-height:1.02}
+    .small-note{color:var(--muted); margin-top:10px; text-align:center}
+
+    /* Reaction */
+    .reaction-box{width:min(100%, 520px); margin:0 auto; display:grid; place-items:center; height:100%}
+    .reaction-target{
+      width:min(52vw, 260px); aspect-ratio:1/1; border-radius:28px;
+      background:linear-gradient(135deg, #ff5f6d, #ff9a44);
+      box-shadow:0 18px 55px rgba(255, 95, 109, .24);
+      display:grid; place-items:center; font-size:1.2rem; font-weight:900; text-align:center; padding:18px;
+      transition:transform .1s ease, background .2s ease;
+      user-select:none;
+    }
+    .reaction-target.go{background:linear-gradient(135deg, #16c784, #38e6b1)}
+    .reaction-target.wait{background:linear-gradient(135deg, #5b6cff, #8f7dff)}
+
+    /* Memory */
+    .memory-grid{display:grid; grid-template-columns:repeat(4, minmax(62px, 1fr)); gap:10px; max-width:560px; margin:0 auto}
+    .cardf{
+      aspect-ratio:1/1; border-radius:18px; perspective:1000px; cursor:pointer;
+    }
+    .cardf > div{
+      width:100%; height:100%; border-radius:18px; position:relative; transform-style:preserve-3d; transition:transform .35s ease;
+      box-shadow:0 10px 24px rgba(0,0,0,.20);
+    }
+    .cardf.flipped > div{transform:rotateY(180deg)}
+    .face{
+      position:absolute; inset:0; border-radius:18px; display:grid; place-items:center; backface-visibility:hidden;
+      font-size:1.8rem; font-weight:800;
+    }
+    .front{background:linear-gradient(135deg, rgba(124,92,255,.95), rgba(35,201,255,.90));}
+    .back{background:rgba(255,255,255,.10); transform:rotateY(180deg); border:1px solid rgba(255,255,255,.12)}
+    .back span{filter:saturate(1.2) brightness(1.05)}
+
+    /* Whack */
+    .whack-grid{
+      display:grid; grid-template-columns:repeat(3, minmax(85px,1fr)); gap:12px; max-width:520px; margin:0 auto;
+    }
+    .hole{
+      aspect-ratio:1/1; border-radius:22px; background:radial-gradient(circle at 50% 20%, rgba(255,255,255,.12), rgba(255,255,255,.06) 58%, rgba(0,0,0,.25) 60%);
+      border:1px solid rgba(255,255,255,.10); position:relative; overflow:hidden;
+    }
+    .mole{
+      position:absolute; inset:auto 14% 14% 14%; height:0; border-radius:999px; background:linear-gradient(135deg, #ffd166, #ff8fab);
+      transition:height .15s ease; cursor:pointer; box-shadow:0 12px 24px rgba(0,0,0,.25)
+    }
+    .mole.up{height:72%}
+    .mole::before{content:'🎯'; position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-55%); font-size:2rem}
+
+    /* Simon */
+    .simon-wrap{display:grid; grid-template-columns:repeat(2, minmax(120px, 1fr)); gap:12px; max-width:520px; margin:0 auto}
+    .sbtn{
+      aspect-ratio:1/1; border-radius:28px; border:none; cursor:pointer;
+      opacity:.88; transition:transform .08s ease, filter .12s ease, opacity .12s ease;
+      box-shadow:inset 0 -12px 25px rgba(0,0,0,.18);
+      position:relative; overflow:hidden;
+    }
+    .sbtn::after{content:''; position:absolute; inset:0; background:radial-gradient(circle at 30% 20%, rgba(255,255,255,.35), transparent 40%)}
+    .sbtn:active,.sbtn.active{transform:scale(.97); filter:brightness(1.25); opacity:1}
+    .s-red{background:linear-gradient(135deg, #ff5f6d, #ff8b7b)}
+    .s-blue{background:linear-gradient(135deg, #4d9eff, #6ed6ff)}
+    .s-yellow{background:linear-gradient(135deg, #ffd166, #ffbe0b)}
+    .s-green{background:linear-gradient(135deg, #16c784, #57e389)}
+
+    /* Word scramble */
+    .scramble{display:grid; gap:14px; justify-items:center; padding-top:16px}
+    .wordbox{
+      font-size:clamp(2rem, 7vw, 4.2rem); font-weight:900; letter-spacing:.12em; text-transform:uppercase;
+      padding:20px 24px; border-radius:22px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.10);
+    }
+    .inputrow{display:flex; gap:10px; width:min(100%, 520px)}
+    input[type="text"]{
+      flex:1; border-radius:14px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.07); color:var(--text);
+      padding:14px 16px; font-size:1rem; outline:none;
+    }
+    input[type="text"]::placeholder{color:#d7def7aa}
+
+    .footer{margin-top:18px; color:var(--muted); text-align:center; font-size:.95rem}
+    .hidden{display:none !important}
+
+    @media (max-width: 1060px){
+      .grid{grid-template-columns:repeat(2, 1fr)}
+      .hero{grid-template-columns:1fr}
+      .game-area{grid-template-columns:1fr}
+    }
+    @media (max-width: 620px){
+      .wrap{padding:14px 12px 36px}
+      .hero-main{padding:22px}
+      .hero-side{padding:18px}
+      .grid{grid-template-columns:1fr}
+      .modal-card{border-radius:22px}
+      .modal-body{padding:14px}
+      .memory-grid{grid-template-columns:repeat(4, minmax(48px,1fr))}
+      .whack-grid,.simon-wrap{max-width:100%}
+      .game-stage{min-height:480px}
+      .inputrow{flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+  <div class="wrap">
+    <section class="hero">
+      <div class="panel hero-main">
+        <div class="badge">⚡ <span>Arcade 5</span> · portal de minijuegos</div>
+        <h1>Minijuegos <br/>rápidos, brillantes y adictivos</h1>
+        <div class="sub">Cinco juegos cortos para echar una partida, matar el rato o competir con amigos. Todo en una sola página, sin instalaciones y listo para GitHub Pages.</div>
+        <div class="stats">
+          <div class="stat"><b>5</b><small>juegos distintos</small></div>
+          <div class="stat"><b>0</b><small>instalaciones necesarias</small></div>
+          <div class="stat"><b>100%</b><small>listo para web estática</small></div>
+        </div>
+        <div class="glow"></div>
+      </div>
+      <div class="panel hero-side">
+        <div class="mini">
+          <h3>🎮 Cómo se juega</h3>
+          <p>Elige un juego, pulsa empezar y compite contra tu mejor marca. Los minijuegos guardan récords en el navegador.</p>
+        </div>
+        <div class="mini">
+          <h3>📱 Perfecto para móvil</h3>
+          <p>La interfaz se adapta a móvil y escritorio para que la puedas abrir desde GitHub Pages y jugar sin tocar nada más.</p>
+        </div>
+        <div class="mini">
+          <h3>🚀 Para tu web</h3>
+          <p>Puedes cambiar colores, títulos y juegos fácilmente. Está preparado para subir como HTML estático.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-title">
+      <h2>Elige un minijuego</h2>
+      <span>haz clic en una tarjeta</span>
+    </div>
+
+    <section class="grid" id="gameCards">
+      <article class="panel game-card" data-game="reaction">
+        <div class="game-icon">⚡</div>
+        <h3>Reaction Rush</h3>
+        <p>Espera a que salga verde y toca lo más rápido posible. Ideal para picarte con tus reflejos.</p>
+        <div class="chiprow"><span class="chip">récord</span><span class="chip">velocidad</span></div>
+      </article>
+      <article class="panel game-card" data-game="memory">
+        <div class="game-icon">🧠</div>
+        <h3>Memory Flip</h3>
+        <p>Encuentra todas las parejas antes de que se te olvide qué carta era cuál.</p>
+        <div class="chiprow"><span class="chip">memoria</span><span class="chip">parejas</span></div>
+      </article>
+      <article class="panel game-card" data-game="whack">
+        <div class="game-icon">🔨</div>
+        <h3>Whack Sprint</h3>
+        <p>Golpea al objetivo cuando salga. Rápido, caótico y bastante adictivo.</p>
+        <div class="chiprow"><span class="chip">puntos</span><span class="chip">tiempo</span></div>
+      </article>
+      <article class="panel game-card" data-game="simon">
+        <div class="game-icon">🎵</div>
+        <h3>Simon Beat</h3>
+        <p>Repite la secuencia de colores. Cada ronda se complica un poco más.</p>
+        <div class="chiprow"><span class="chip">patrones</span><span class="chip">ritmo</span></div>
+      </article>
+      <article class="panel game-card" data-game="scramble">
+        <div class="game-icon">🔤</div>
+        <h3>Word Scramble</h3>
+        <p>Adivina la palabra antes de quedarte sin intentos. Simple, rápido y muy rejugable.</p>
+        <div class="chiprow"><span class="chip">palabras</span><span class="chip">intentos</span></div>
+      </article>
+    </section>
+
+    <div class="footer">Hecho para web estática. Todo cabe en un solo archivo HTML.</div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">Juego</h3>
+        <button class="close" id="closeModal">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="game-area">
+          <div class="game-stage" id="gameStage"></div>
+          <aside class="sidebox">
+            <div>
+              <h4 id="sideTitle">Cómo jugar</h4>
+              <p id="sideDesc">Elige un juego para ver las instrucciones aquí.</p>
+            </div>
+            <div class="hud" id="hud"></div>
+            <div class="buttonbar" id="buttons"></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const gameStage = document.getElementById('gameStage');
+    const sideTitle = document.getElementById('sideTitle');
+    const sideDesc = document.getElementById('sideDesc');
+    const hud = document.getElementById('hud');
+    const buttons = document.getElementById('buttons');
+    const closeModal = document.getElementById('closeModal');
+
+    const games = {};
+    const scores = JSON.parse(localStorage.getItem('arcade5-scores') || '{}');
+    const saveScore = (key, val) => {
+      if (!scores[key] || val > scores[key]) {
+        scores[key] = val;
+        localStorage.setItem('arcade5-scores', JSON.stringify(scores));
+      }
+    };
+    const best = key => scores[key] ?? 0;
+
+    function clearUI(){
+      gameStage.innerHTML = '';
+      hud.innerHTML = '';
+      buttons.innerHTML = '';
+    }
+    function setHud(items){
+      hud.innerHTML = items.map(t => `<div class="pill">${t}</div>`).join('');
+    }
+    function setButtons(list){
+      buttons.innerHTML = list.map(b => `<button class="pillbtn ${b.className || ''}" data-act="${b.act}">${b.label}</button>`).join('');
+    }
+    function show(game){
+      modal.classList.add('show');
+      clearUI();
+      games[game]();
+      document.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => btn.dataset.act && gameActions[btn.dataset.act]?.());
+    }
+    function close(){ modal.classList.remove('show'); clearUI(); }
+    closeModal.onclick = close;
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+    document.getElementById('gameCards').addEventListener('click', e => {
+      const card = e.target.closest('.game-card');
+      if (!card) return;
+      show(card.dataset.game);
+    });
+
+    const gameActions = {};
+
+    /* 1. Reaction Rush */
+    games.reaction = () => {
+      modalTitle.textContent = 'Reaction Rush';
+      sideTitle.textContent = 'Cómo jugar';
+      sideDesc.textContent = 'Pulsa “Empezar”. Espera a que el cuadro se ponga verde y haz clic lo más rápido posible.';
+      let waiting = false;
+      let started = false;
+      let startTime = 0;
+      let timer = null;
+      let roundBest = Number(localStorage.getItem('arcade5-reaction-best') || 9999);
+      setHud([`Récord: ${roundBest === 9999 ? '—' : roundBest + ' ms'}`]);
+      setButtons([
+        {act:'reactionStart', label:'Empezar', className:''},
+        {act:'reactionReset', label:'Reiniciar', className:'secondary'}
+      ]);
+      gameActions.reactionReset = () => show('reaction');
+      gameActions.reactionStart = () => {
+        clearUI();
+        setHud([`Récord: ${roundBest === 9999 ? '—' : roundBest + ' ms'}`]);
+        setButtons([
+          {act:'reactionStart', label:'Empezar', className:''},
+          {act:'reactionReset', label:'Reiniciar', className:'secondary'}
+        ]);
+        const box = document.createElement('div');
+        box.className = 'reaction-box';
+        box.innerHTML = `<div class="reaction-target wait" id="reactionTarget"><div>Espera a VERDE</div></div><div class="small-note">No hagas trampa 😏</div>`;
+        gameStage.appendChild(box);
+        const target = box.querySelector('#reactionTarget');
+        started = false; waiting = true;
+        target.onclick = () => {
+          if (!started) { target.querySelector('div').textContent = 'Todavía no'; return; }
+          const ms = Math.max(0, Math.round(performance.now() - startTime));
+          clearTimeout(timer);
+          saveScore('reaction', roundBest = Math.min(roundBest, ms));
+          localStorage.setItem('arcade5-reaction-best', roundBest);
+          target.className = 'reaction-target';
+          target.innerHTML = `<div>Tu tiempo:<br>${ms} ms</div>`;
+          setHud([`Tiempo: ${ms} ms`, `Récord: ${roundBest === 9999 ? '—' : roundBest + ' ms'}`]);
+        };
+        target.querySelector('div').textContent = 'Prepárate...';
+        timer = setTimeout(() => {
+          started = true;
+          startTime = performance.now();
+          target.className = 'reaction-target go';
+          target.innerHTML = '<div>¡AHORA!</div>';
+        }, 1200 + Math.random() * 2200);
+      };
+      setTimeout(() => gameActions.reactionStart(), 0);
+    };
+
+    /* 2. Memory Match */
+    games.memory = () => {
+      modalTitle.textContent = 'Memory Flip';
+      sideTitle.textContent = 'Cómo jugar';
+      sideDesc.textContent = 'Abre dos cartas por turno. Si coinciden se quedan boca arriba. Si no, se vuelven a cerrar.';
+      const emojis = ['🍕','🚀','🍉','🎧','🐱','⚽','🎮','🌙'];
+      const deck = [...emojis, ...emojis].sort(() => Math.random() - .5);
+      let first = null, second = null, lock = false, matched = 0, moves = 0;
+      setHud([`Movimientos: 0`, `Parejas: 0/8`, `Récord: ${best('memory') || '—'}`]);
+      setButtons([
+        {act:'memoryRestart', label:'Mezclar otra vez', className:''}
+      ]);
+      gameActions.memoryRestart = () => show('memory');
+      const grid = document.createElement('div');
+      grid.className = 'memory-grid';
+      deck.forEach((sym, idx) => {
+        const c = document.createElement('div');
+        c.className = 'cardf';
+        c.innerHTML = `<div><div class="face front">?</div><div class="face back"><span>${sym}</span></div></div>`;
+        c.dataset.sym = sym;
+        c.onclick = () => {
+          if (lock || c.classList.contains('flipped') || c.classList.contains('done')) return;
+          c.classList.add('flipped');
+          if (!first) { first = c; return; }
+          second = c; moves++;
+          setHud([`Movimientos: ${moves}`, `Parejas: ${matched}/8`, `Récord: ${best('memory') || '—'}`]);
+          lock = true;
+          if (first.dataset.sym === second.dataset.sym) {
+            first.classList.add('done'); second.classList.add('done');
+            matched++;
+            first = second = null; lock = false;
+            if (matched === 8) {
+              saveScore('memory', moves);
+              setHud([`Movimientos: ${moves}`, `Completado 🎉`, `Récord: ${best('memory')}`]);
+            }
+          } else {
+            setTimeout(() => {
+              first.classList.remove('flipped'); second.classList.remove('flipped');
+              first = second = null; lock = false;
+            }, 750);
+          }
+        };
+        grid.appendChild(c);
+      });
+      gameStage.appendChild(grid);
+    };
+
+    /* 3. Whack Sprint */
+    games.whack = () => {
+      modalTitle.textContent = 'Whack Sprint';
+      sideTitle.textContent = 'Cómo jugar';
+      sideDesc.textContent = 'Pulsa los objetivos que salgan en la cuadrícula antes de que desaparezcan. Tienes 30 segundos.';
+      let score = 0, time = 30, active = null, gameTimer = null, spawnTimer = null;
+      const cells = [];
+      setHud([`Puntos: 0`, `Tiempo: 30s`, `Récord: ${best('whack') || '—'}`]);
+      setButtons([
+        {act:'whackStart', label:'Empezar', className:''},
+        {act:'whackReset', label:'Reiniciar', className:'secondary'}
+      ]);
+      gameActions.whackReset = () => show('whack');
+      gameActions.whackStart = () => {
+        clearUI();
+        setHud([`Puntos: 0`, `Tiempo: 30s`, `Récord: ${best('whack') || '—'}`]);
+        setButtons([
+          {act:'whackReset', label:'Reiniciar', className:'secondary'}
+        ]);
+        const grid = document.createElement('div');
+        grid.className = 'whack-grid';
+        for (let i = 0; i < 9; i++) {
+          const hole = document.createElement('div');
+          hole.className = 'hole';
+          const mole = document.createElement('div');
+          mole.className = 'mole';
+          mole.onclick = () => {
+            if (mole !== active) return;
+            score++;
+            active.classList.remove('up');
+            active = null;
+            setHud([`Puntos: ${score}`, `Tiempo: ${time}s`, `Récord: ${best('whack') || '—'}`]);
+          };
+          hole.appendChild(mole);
+          cells.push(mole);
+          grid.appendChild(hole);
+        }
+        gameStage.appendChild(grid);
+        const spawn = () => {
+          cells.forEach(x => x.classList.remove('up'));
+          active = cells[Math.floor(Math.random() * cells.length)];
+          active.classList.add('up');
+          spawnTimer = setTimeout(spawn, 550 + Math.random() * 550);
+        };
+        spawn();
+        gameTimer = setInterval(() => {
+          time--;
+          setHud([`Puntos: ${score}`, `Tiempo: ${time}s`, `Récord: ${best('whack') || '—'}`]);
+          if (time <= 0) {
+            clearInterval(gameTimer); clearTimeout(spawnTimer); cells.forEach(x => x.classList.remove('up'));
+            saveScore('whack', score);
+            setHud([`Puntos: ${score}`, `Terminado 🎯`, `Récord: ${best('whack')}`]);
+            setButtons([{act:'whackReset', label:'Jugar otra vez', className:''}]);
+          }
+        }, 1000);
+      };
+      setTimeout(() => gameActions.whackStart(), 0);
+    };
+
+    /* 4. Simon Beat */
+    games.simon = () => {
+      modalTitle.textContent = 'Simon Beat';
+      sideTitle.textContent = 'Cómo jugar';
+      sideDesc.textContent = 'Mira la secuencia y repítela pulsando los botones de color. Cada ronda añade uno más.';
+      const colors = [
+        {k:'red', label:'', cls:'s-red'},
+        {k:'blue', label:'', cls:'s-blue'},
+        {k:'yellow', label:'', cls:'s-yellow'},
+        {k:'green', label:'', cls:'s-green'}
+      ];
+      let sequence = [], inputIdx = 0, canPlay = false, level = 0;
+      setHud([`Nivel: 0`, `Récord: ${best('simon') || '—'}`]);
+      setButtons([
+        {act:'simonStart', label:'Empezar', className:''},
+        {act:'simonReset', label:'Reiniciar', className:'secondary'}
+      ]);
+      gameActions.simonReset = () => show('simon');
+      const wrap = document.createElement('div');
+      wrap.className = 'simon-wrap';
+      colors.forEach(c => {
+        const b = document.createElement('button');
+        b.className = `sbtn ${c.cls}`;
+        b.dataset.k = c.k;
+        b.disabled = true;
+        b.onclick = () => {
+          if (!canPlay) return;
+          flashBtn(b);
+          if (b.dataset.k !== sequence[inputIdx]) {
+            canPlay = false;
+            setHud([`Nivel: ${level}`, `Fallaste 🙃`, `Récord: ${best('simon') || '—'}`]);
+            setButtons([{act:'simonReset', label:'Intentarlo de nuevo', className:''}]);
+            return;
+          }
+          inputIdx++;
+          if (inputIdx === sequence.length) {
+            level++;
+            saveScore('simon', level);
+            setHud([`Nivel: ${level}`, `Récord: ${best('simon')}`]);
+            canPlay = false;
+            setTimeout(nextRound, 700);
+          }
+        };
+        wrap.appendChild(b);
+      });
+      gameStage.appendChild(wrap);
+      const btns = [...wrap.querySelectorAll('.sbtn')];
+      function flashBtn(el){ el.classList.add('active'); setTimeout(()=>el.classList.remove('active'), 180); }
+      function playSeq(){
+        canPlay = false;
+        inputIdx = 0;
+        let i = 0;
+        const step = () => {
+          if (i >= sequence.length) { canPlay = true; return; }
+          const key = sequence[i];
+          const idx = colors.findIndex(c => c.k === key);
+          const el = btns[idx];
+          flashBtn(el);
+          i++;
+          setTimeout(step, 520);
+        };
+        step();
+      }
+      function nextRound(){
+        const pick = colors[Math.floor(Math.random() * colors.length)].k;
+        sequence.push(pick);
+        setHud([`Nivel: ${level + 1}`, `Repite la secuencia`, `Récord: ${best('simon') || '—'}`]);
+        playSeq();
+      }
+      gameActions.simonStart = () => {
+        sequence = []; level = 0; setButtons([{act:'simonReset', label:'Reiniciar', className:'secondary'}]);
+        nextRound();
+      };
+      setTimeout(() => gameActions.simonStart(), 0);
+    };
+
+    /* 5. Word Scramble */
+    games.scramble = () => {
+      modalTitle.textContent = 'Word Scramble';
+      sideTitle.textContent = 'Cómo jugar';
+      sideDesc.textContent = 'Adivina la palabra oculta antes de agotar los intentos. Las letras están mezcladas.';
+      const words = ['galaxy','sprite','rocket','planet','rabbit','mirror','castle','matrix','puzzle','secret'];
+      const pickWord = () => words[Math.floor(Math.random() * words.length)];
+      let word = pickWord();
+      let attempts = 6;
+      let scrambled = word.split('').sort(() => Math.random() - .5).join('').toUpperCase();
+      setHud([`Intentos: ${attempts}`, `Récord: ${best('scramble') || '—'}`]);
+      setButtons([
+        {act:'scrambleNew', label:'Nueva palabra', className:''}
+      ]);
+      gameActions.scrambleNew = () => show('scramble');
+      const box = document.createElement('div');
+      box.className = 'scramble';
+      box.innerHTML = `
+        <div class="wordbox">${scrambled}</div>
+        <div class="inputrow">
+          <input type="text" id="guessInput" placeholder="Escribe la palabra aquí..." autocomplete="off" />
+          <button class="action" id="guessBtn">Probar</button>
+        </div>
+        <div class="small-note" id="scrambleNote">Pista: palabra de ${word.length} letras</div>
+      `;
+      gameStage.appendChild(box);
+      const input = box.querySelector('#guessInput');
+      const note = box.querySelector('#scrambleNote');
+      const btn = box.querySelector('#guessBtn');
+      const check = () => {
+        const val = input.value.trim().toLowerCase();
+        if (!val) return;
+        if (val === word) {
+          saveScore('scramble', attempts);
+          note.innerHTML = `✅ Correcto. La palabra era <b>${word.toUpperCase()}</b>.`;
+          setHud([`Ganaste 🎉`, `Récord: ${best('scramble')}`]);
+          setButtons([{act:'scrambleNew', label:'Jugar otra vez', className:''}]);
+          btn.disabled = true; input.disabled = true;
+        } else {
+          attempts--;
+          if (attempts <= 0) {
+            note.innerHTML = `❌ Se acabaron los intentos. Era <b>${word.toUpperCase()}</b>.`;
+            setHud([`Perdiste`, `Récord: ${best('scramble') || '—'}`]);
+            setButtons([{act:'scrambleNew', label:'Otra palabra', className:''}]);
+            btn.disabled = true; input.disabled = true;
+          } else {
+            note.textContent = `Incorrecto. Pista: palabra de ${word.length} letras. Intentos restantes: ${attempts}`;
+            setHud([`Intentos: ${attempts}`, `Récord: ${best('scramble') || '—'}`]);
+            input.select();
+          }
+        }
+      };
+      btn.onclick = check;
+      input.onkeydown = (e) => { if (e.key === 'Enter') check(); };
+      setTimeout(() => input.focus(), 60);
+    };
+  </script>
+</body>
+</html>
